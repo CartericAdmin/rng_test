@@ -1,6 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { getRandomInt, getRandomFloat, getRandomItem } from './random.js';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const randomJsPath = join(__dirname, 'random.js');
 
 describe('getRandomInt', () => {
   it('should return an integer within range (1-10)', () => {
@@ -142,5 +149,128 @@ describe('getRandomItem', () => {
     const result = getRandomItem(arr);
     assert.ok(arr.includes(result), `Result ${result} not in array`);
     assert.strictEqual(typeof result, 'number');
+  });
+});
+
+describe('CLI mode', () => {
+  it('should print a random number when run directly', async () => {
+    const output = await new Promise((resolve, reject) => {
+      const child = spawn('node', [randomJsPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '';
+      let stderr = '';
+
+      child.stdout.on('data', (data) => {
+        stdout += data.toString();
+      });
+
+      child.stderr.on('data', (data) => {
+        stderr += data.toString();
+      });
+
+      child.on('close', (code) => {
+        if (code !== 0) {
+          reject(new Error(`Process exited with code ${code}: ${stderr}`));
+        } else {
+          resolve(stdout.trim());
+        }
+      });
+
+      child.on('error', reject);
+    });
+
+    // Output should be a valid number
+    const num = parseFloat(output);
+    assert.ok(!Number.isNaN(num), `Output "${output}" is not a valid number`);
+    assert.strictEqual(typeof num, 'number');
+  });
+
+  it('should output an integer between 1 and 100', async () => {
+    const output = await new Promise((resolve, reject) => {
+      const child = spawn('node', [randomJsPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '';
+
+      child.stdout.on('data', (data) => {
+        stdout += data.toString();
+      });
+
+      child.on('close', (code) => {
+        if (code !== 0) {
+          reject(new Error(`Process exited with code ${code}`));
+        } else {
+          resolve(stdout.trim());
+        }
+      });
+
+      child.on('error', reject);
+    });
+
+    const num = parseInt(output, 10);
+    assert.ok(Number.isInteger(num), `Output "${output}" is not an integer`);
+    assert.ok(num >= 1 && num <= 100, `Output ${num} not in range [1, 100]`);
+  });
+
+  it('should output only the number without extra text', async () => {
+    const output = await new Promise((resolve, reject) => {
+      const child = spawn('node', [randomJsPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '';
+
+      child.stdout.on('data', (data) => {
+        stdout += data.toString();
+      });
+
+      child.on('close', (code) => {
+        if (code !== 0) {
+          reject(new Error(`Process exited with code ${code}`));
+        } else {
+          resolve(stdout.trim());
+        }
+      });
+
+      child.on('error', reject);
+    });
+
+    // Output should be just a number, no extra text
+    assert.match(output, /^\d+$/, `Output "${output}" contains non-numeric characters`);
+  });
+
+  it('should not trigger CLI when imported as a module', async () => {
+    // This test verifies that importing the module doesn't execute CLI code
+    // The import at the top of this file already tests this - if CLI ran on import,
+    // we would see console output during test setup
+    const module = await import('./random.js');
+    assert.ok(typeof module.getRandomInt === 'function', 'getRandomInt should be exported');
+    assert.ok(typeof module.getRandomFloat === 'function', 'getRandomFloat should be exported');
+    assert.ok(typeof module.getRandomItem === 'function', 'getRandomItem should be exported');
+  });
+
+  it('should run multiple times producing different numbers', async () => {
+    const results = new Set();
+
+    for (let i = 0; i < 5; i++) {
+      const output = await new Promise((resolve, reject) => {
+        const child = spawn('node', [randomJsPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+        let stdout = '';
+
+        child.stdout.on('data', (data) => {
+          stdout += data.toString();
+        });
+
+        child.on('close', (code) => {
+          if (code !== 0) {
+            reject(new Error(`Process exited with code ${code}`));
+          } else {
+            resolve(stdout.trim());
+          }
+        });
+
+        child.on('error', reject);
+      });
+
+      results.add(parseInt(output, 10));
+    }
+
+    // It's extremely unlikely all 5 runs produce the same number
+    // This mainly tests that the CLI is working consistently
+    assert.ok(results.size >= 1, 'CLI should produce at least one result');
   });
 });

@@ -46,5 +46,5 @@ export function getRandomItem(array) {
 const isMainModule = import.meta.url === `file://${process.argv[1]}`;
 if (isMainModule) {
   const randomNum = getRandomInt(1, 100);
-  console.log(`Random number: ${randomNum}`);
+  console.log(randomNum);
 }
