@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { getRandomInt, getRandomFloat } from './random.js';
+import { getRandomInt, getRandomFloat, getRandomItem } from './random.js';
 
 describe('getRandomInt', () => {
   it('should return an integer within range (1-10)', () => {
@@ -73,5 +73,74 @@ describe('getRandomFloat', () => {
     const result = getRandomFloat(0, 10);
     assert.strictEqual(typeof result, 'number');
     assert.ok(!Number.isNaN(result), 'Result should not be NaN');
+  });
+});
+
+describe('getRandomItem', () => {
+  it('should return a random item from a number array', () => {
+    const arr = [1, 2, 3, 4, 5];
+    const result = getRandomItem(arr);
+    assert.ok(arr.includes(result), `Result ${result} not in array`);
+  });
+
+  it('should return a random item from a string array', () => {
+    const arr = ['apple', 'banana', 'cherry', 'date'];
+    const result = getRandomItem(arr);
+    assert.ok(arr.includes(result), `Result ${result} not in array`);
+  });
+
+  it('should return a random item from a mixed type array', () => {
+    const arr = [1, 'two', true, null, { key: 'value' }];
+    const result = getRandomItem(arr);
+    assert.ok(arr.includes(result), `Result ${result} not in array`);
+  });
+
+  it('should return the only item from a single-element array', () => {
+    const arr = ['only'];
+    const result = getRandomItem(arr);
+    assert.strictEqual(result, 'only');
+  });
+
+  it('should throw error for empty array', () => {
+    assert.throws(() => {
+      getRandomItem([]);
+    }, /Input must be a non-empty array/);
+  });
+
+  it('should throw error for non-array input (string)', () => {
+    assert.throws(() => {
+      getRandomItem('not an array');
+    }, /Input must be a non-empty array/);
+  });
+
+  it('should throw error for non-array input (number)', () => {
+    assert.throws(() => {
+      getRandomItem(123);
+    }, /Input must be a non-empty array/);
+  });
+
+  it('should throw error for non-array input (null)', () => {
+    assert.throws(() => {
+      getRandomItem(null);
+    }, /Input must be a non-empty array/);
+  });
+
+  it('should throw error for non-array input (undefined)', () => {
+    assert.throws(() => {
+      getRandomItem(undefined);
+    }, /Input must be a non-empty array/);
+  });
+
+  it('should throw error for non-array input (object)', () => {
+    assert.throws(() => {
+      getRandomItem({ not: 'an array' });
+    }, /Input must be a non-empty array/);
+  });
+
+  it('should work with large arrays', () => {
+    const arr = Array.from({ length: 1000 }, (_, i) => i);
+    const result = getRandomItem(arr);
+    assert.ok(arr.includes(result), `Result ${result} not in array`);
+    assert.strictEqual(typeof result, 'number');
   });
 });
