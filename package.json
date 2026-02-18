@@ -1,0 +1,13 @@
+{
+  "name": "rng_test",
+  "version": "1.0.0",
+  "description": "A simple Node.js random number generator utility",
+  "main": "random.js",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node random.js"
+  },
+  "keywords": ["random", "rng", "utility"],
+  "license": "MIT"
+}
